@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PEXTERZ - Premium Music Streaming</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Poppins:wght@300;600;800&display=swap" rel="stylesheet">
+    <style>
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+        .floating {
+            animation: float 6s ease-in-out infinite;
+        }
+        .floating-2 {
+            animation: float 4s ease-in-out infinite;
+            animation-delay: 1s;
+        }
+        .floating-3 {
+            animation: float 5s ease-in-out infinite;
+            animation-delay: 2s;
+        }
+        .text-gradient {
+            background: linear-gradient(90deg, #8A2BE2, #00BFFF);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .album-art:hover {
+            transform: scale(1.05);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        .progress-bar {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+            cursor: pointer;
+            overflow: hidden;
+        }
+        .progress {
+            height: 100%;
+            background: linear-gradient(90deg, #8A2BE2, #00BFFF);
+            border-radius: 3px;
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+        .now-playing-bar {
+            backdrop-filter: blur(30px);
+            background: rgba(10, 10, 20, 0.85);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .font-pexterz {
+            font-family: 'Poppins', sans-serif;
+            font-weight: 800;
+            letter-spacing: -0.05em;
+        }
+        .font-headings {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 900;
+        }
+        .glass-effect {
+            backdrop-filter: blur(25px);
+            background: rgba(30, 30, 46, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .section-bg {
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+        }
+        .card-bg {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .hover-glow {
+            transition: all 0.3s ease;
+        }
+        .hover-glow:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(138, 43, 226, 0.3), 0 10px 10px -5px rgba(0, 191, 255, 0.2);
+        }
+        .gradient-border {
+            position: relative;
+            overflow: hidden;
+        }
+        .gradient-border::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #8A2BE2, #00BFFF, #8A2BE2);
+            background-size: 300% 300%;
+            z-index: -1;
+            animation: gradientShift 3s ease infinite;
+        }
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .gradient-border::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            right: 2px;
+            bottom: 2px;
+            background: #0f0c29;
+            z-index: -1;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 text-white font-sans overflow-x-hidden">
+    <!-- 3D Audio Visualizer Canvas -->
+    <div id="visualizer" class="fixed top-0 left-0 w-full h-full z-0 opacity-20 pointer-events-none"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 w-full z-50 backdrop-filter backdrop-blur-lg bg-black bg-opacity-70 border-b border-gray-800">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-8">
+                <a href="#" class="text-3xl font-pexterz text-gradient">PEXTERZ</a>
+                <div class="hidden md:flex space-x-6">
+                    <a href="#" class="hover:text-gray-300 transition">Browse</a>
+                    <a href="#" class="hover:text-gray-300 transition">Radio</a>
+                    <a href="#" class="hover:text-gray-300 transition">Library</a>
+                    <a href="#" class="hover:text-gray-300 transition">For You</a>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <button class="bg-white text-black px-4 py-1 rounded-full text-sm font-bold hover:bg-gray-200 transition">Sign Up</button>
+                <button class="hidden md:block bg-transparent border border-white px-4 py-1 rounded-full text-sm font-bold hover:bg-white hover:text-black transition">Sign In</button>
+                <button class="md:hidden text-white">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="pt-32 pb-20 px-6 relative overflow-hidden">
+        <div class="container mx-auto flex flex-col md:flex-row items-center">
+            <div class="md:w-1/2 mb-10 md:mb-0 relative z-10">
+                <h1 class="text-5xl md:text-7xl font-headings mb-6 leading-tight">
+                    <span class="text-gradient">Premium</span><br>
+                    Music Experience
+                </h1>
+                <p class="text-xl text-gray-400 mb-8 max-w-lg">Stream millions of songs ad-free with crystal clear audio quality. Exclusive content only on PEXTERZ.</p>
+                <div class="flex space-x-4">
+                    <button class="bg-gradient-to-r from-red-500 to-yellow-500 text-white px-8 py-3 rounded-full font-bold hover:opacity-90 transition transform hover:scale-105">
+                        Try Free for 3 Months
+                    </button>
+                    <button class="border border-white text-white px-8 py-3 rounded-full font-bold hover:bg-white hover:text-black transition">
+                        Learn More
+                    </button>
+                </div>
+            </div>
+            <div class="md:w-1/2 relative">
+                <div class="relative w-full max-w-lg mx-auto">
+                    <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80" 
+                         alt="Music" 
+                         class="rounded-3xl floating w-full h-auto shadow-2xl">
+                    <div class="absolute -bottom-6 -left-6 w-32 h-32 bg-gradient-to-br from-purple-600 to-blue-500 rounded-2xl floating-2 shadow-xl z-0"></div>
+                    <div class="absolute -top-6 -right-6 w-24 h-24 bg-gradient-to-br from-pink-500 to-red-500 rounded-2xl floating-3 shadow-xl z-0"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Featured Playlists -->
+    <section class="py-16 px-6">
+        <div class="container mx-auto">
+            <h2 class="text-3xl font-headings mb-8">Featured Playlists</h2>
+            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
+                <!-- Playlist 1 -->
+                <div class="group relative cursor-pointer">
+                    <div class="relative overflow-hidden rounded-xl album-art transition duration-300">
+                        <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80" 
+                             alt="Playlist" 
+                             class="w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                            <button class="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center transform translate-y-2 group-hover:translate-y-0 transition">
+                                <i class="fas fa-play text-white"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <h3 class="mt-3 font-bold">Today's Hits</h3>
+                    <p class="text-sm text-gray-400">New music from your favorite artists</p>
+                </div>
+                
+                <!-- Playlist 2 -->
+                <div class="group relative cursor-pointer">
+                    <div class="relative overflow-hidden rounded-xl album-art transition duration-300">
+                        <img src="https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80" 
+                             alt="Playlist" 
+                             class="w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                            <button class="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center transform translate-y-2 group-hover:translate-y-0 transition">
+                                <i class="fas fa-play text-white"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <h3 class="mt-3 font-bold">Chill Vibes</h3>
+                    <p class="text-sm text-gray-400">Relaxing beats for your day</p>
+                </div>
+                
+                <!-- Playlist 3 -->
+                <div class="group relative cursor-pointer">
+                    <div class="relative overflow-hidden rounded-xl album-art transition duration-300">
+                        <img src="https://images.unsplash.com/photo-1514525253161-7a3dcd03e9be?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1528&q=80" 
+                             alt="Playlist" 
+                             class="w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                            <button class="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center transform translate-y-2 group-hover:translate-y-0 transition">
+                                <i class="fas fa-play text-white"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <h3 class="mt-3 font-bold">Workout Mix</h3>
+                    <p class="text-sm text-gray-400">Power your workout with energy</p>
+                </div>
+                
+                <!-- Playlist 4 -->
+                <div class="group relative cursor-pointer">
+                    <div class="relative overflow-hidden rounded-xl album-art transition duration-300">
+                        <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80" 
+                             alt="Playlist" 
+                             class="w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                            <button class="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center transform translate-y-2 group-hover:translate-y-0 transition">
+                                <i class="fas fa-play text-white"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <h3 class="mt-3 font-bold">Party Hits</h3>
+                    <p class="text-sm text-gray-400">Get the party started</p>
+                </div>
+                
+                <!-- Playlist 5 -->
+                <div class="group relative cursor-pointer">
+                    <div class="relative overflow-hidden rounded-xl album-art transition duration-300">
+                        <img src="https://images.unsplash.com/photo-1496293455970-f8581aae0e3b?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1413&q=80" 
+                             alt="Playlist" 
+                             class="w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                            <button class="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center transform translate-y-2 group-hover:translate-y-0 transition">
+                                <i class="fas fa-play text-white"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <h3 class="mt-3 font-bold">Indie Mix</h3>
+                    <p class="text-sm text-gray-400">Fresh indie tracks</p>
+                </div>
+                
+                <!-- Playlist 6 -->
+                <div class="group relative cursor-pointer">
+                    <div class="relative overflow-hidden rounded-xl album-art transition duration-300">
+                        <img src="https://images.unsplash.com/photo-1501612780327-45045538702b?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80" 
+                             alt="Playlist" 
+                             class="w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                            <button class="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center transform translate-y-2 group-hover:translate-y-0 transition">
+                                <i class="fas fa-play text-white"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <h3 class="mt-3 font-bold">Jazz Lounge</h3>
+                    <p class="text-sm text-gray-400">Smooth jazz for your evening</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- New Releases -->
+    <section class="py-16 px-6 bg-gradient-to-b from-black to-gray-900">
+        <div class="container mx-auto">
+            <h2 class="text-3xl font-headings mb-8">New Releases</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Album 1 -->
+                <div class="bg-gray-800 bg-opacity-50 rounded-xl p-4 hover:bg-gray-700 transition cursor-pointer group">
+                    <div class="flex items-start">
+                        <div class="relative w-20 h-20 flex-shrink-0 overflow-hidden rounded-lg album-art">
+                            <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80" 
+                                 alt="Album" 
+                                 class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                                <button class="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center transform translate-y-2 group-hover:translate-y-0 transition">
+                                    <i class="fas fa-play text-white text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="ml-4 flex-1">
+                            <h3 class="font-bold">Midnight Dreams</h3>
+                            <p class="text-sm text-gray-400">The Weeknd</p>
+                            <div class="mt-2 flex items-center justify-between">
+                                <span class="text-xs text-gray-500">Album • 2023</span>
+                                <button class="text-gray-400 hover:text-white">
+                                    <i class="fas fa-ellipsis-h"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Album 2 -->
+                <div class="bg-gray-800 bg-opacity-50 rounded-xl p-4 hover:bg-gray-700 transition cursor-pointer group">
+                    <div class="flex items-start">
+                        <div class="relative w-20 h-20 flex-shrink-0 overflow-hidden rounded-lg album-art">
+                            <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80" 
+                                 alt="Album" 
+                                 class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                                <button class="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center transform translate-y-2 group-hover:translate-y-0 transition">
+                                    <i class="fas fa-play text-white text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="ml-4 flex-1">
+                            <h3 class="font-bold">Solar Eclipse</h3>
+                            <p class="text-sm text-gray-400">Billie Eilish</p>
+                            <div class="mt-2 flex items-center justify-between">
+                                <span class="text-xs text-gray-500">Single • 2023</span>
+                                <button class="text-gray-400 hover:text-white">
+                                    <i class="fas fa-ellipsis-h"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Album 3 -->
+                <div class="bg-gray-800 bg-opacity-50 rounded-xl p-4 hover:bg-gray-700 transition cursor-pointer group">
+                    <div class="flex items-start">
+                        <div class="relative w-20 h-20 flex-shrink-0 overflow-hidden rounded-lg album-art">
+                            <img src="https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80" 
+                                 alt="Album" 
+                                 class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                                <button class="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center transform translate-y-2 group-hover:translate-y-0 transition">
+                                    <i class="fas fa-play text-white text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="ml-4 flex-1">
+                            <h3 class="font-bold">Neon Lights</h3>
+                            <p class="text-sm text-gray-400">Dua Lipa</p>
+                            <div class="mt-2 flex items-center justify-between">
+                                <span class="text-xs text-gray-500">EP • 2023</span>
+                                <button class="text-gray-400 hover:text-white">
+                                    <i class="fas fa-ellipsis-h"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Top Charts -->
+    <section class="py-16 px-6">
+        <div class="container mx-auto">
+            <h2 class="text-3xl font-headings mb-8">Top Charts</h2>
+            <div class="bg-gray-900 bg-opacity-50 rounded-xl overflow-hidden">
+                <!-- Song 1 -->
+                <div class="flex items-center p-4 hover:bg-gray-800 transition cursor-pointer group song-item" data-src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3">
+                    <div class="w-12 h-12 flex-shrink-0 relative overflow-hidden rounded-lg">
+                        <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80" 
+                             alt="Song" 
+                             class="w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                            <button class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center transform translate-y-2 group-hover:translate-y-0 transition play-button">
+                                <i class="fas fa-play text-white text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="ml-4 flex-1">
+                        <h3 class="font-bold">Blinding Lights</h3>
+                        <p class="text-sm text-gray-400">The Weeknd</p>
+                    </div>
+                    <div class="ml-4 text-gray-400 text-sm">3:20</div>
+                    <button class="ml-6 text-gray-400 hover:text-white opacity-0 group-hover:opacity-100 transition">
+                        <i class="fas fa-ellipsis-h"></i>
+                    </button>
+                </div>
+                
+                <!-- Song 2 -->
+                <div class="flex items-center p-4 hover:bg-gray-800 transition cursor-pointer group song-item" data-src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3">
+                    <div class="w-12 h-12 flex-shrink-0 relative overflow-hidden rounded-lg">
+                        <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80" 
+                             alt="Song" 
+                             class="w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                            <button class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center transform translate-y-2 group-hover:translate-y-0 transition play-button">
+                                <i class="fas fa-play text-white text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="ml-4 flex-1">
+                        <h3 class="font-bold">Don't Start Now</h3>
+                        <p class="text-sm text-gray-400">Dua Lipa</p>
+                    </div>
+                    <div class="ml-4 text-gray-400 text-sm">3:03</div>
+                    <button class="ml-6 text-gray-400 hover:text-white opacity-0 group-hover:opacity-100 transition">
+                        <i class="fas fa-ellipsis-h"></i>
+                    </button>
+                </div>
+                
+                <!-- Song 3 -->
+                <div class="flex items-center p-4 hover:bg-gray-800 transition cursor-pointer group song-item" data-src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3">
+                    <div class="w-12 h-12 flex-shrink-0 relative overflow-hidden rounded-lg">
+                        <img src="https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80" 
+                             alt="Song" 
+                             class="w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                            <button class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center transform translate-y-2 group-hover:translate-y-0 transition play-button">
+                                <i class="fas fa-play text-white text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="ml-4 flex-1">
+                        <h3 class="font-bold">Watermelon Sugar</h3>
+                        <p class="text-sm text-gray-400">Harry Styles</p>
+                    </div>
+                    <div class="ml-4 text-gray-400 text-sm">2:54</div>
+                    <button class="ml-6 text-gray-400 hover:text-white opacity-0 group-hover:opacity-100 transition">
+                        <i class="fas fa-ellipsis-h"></i>
+                    </button>
+                </div>
+                
+                <!-- Song 4 -->
+                <div class="flex items-center p-4 hover:bg-gray-800 transition cursor-pointer group song-item" data-src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3">
+                    <div class="w-12 h-12 flex-shrink-0 relative overflow-hidden rounded-lg">
+                        <img src="https://images.unsplash.com/photo-1514525253161-7a3dcd03e9be?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1528&q=80" 
+                             alt="Song" 
+                             class="w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                            <button class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center transform translate-y-2 group-hover:translate-y-0 transition play-button">
+                                <i class="fas fa-play text-white text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="ml-4 flex-1">
+                        <h3 class="font-bold">Levitating</h3>
+                        <p class="text-sm text-gray-400">Dua Lipa ft. DaBaby</p>
+                    </div>
+                    <div class="ml-4 text-gray-400 text-sm">3:23</div>
+                    <button class="ml-6 text-gray-400 hover:text-white opacity-0 group-hover:opacity-100 transition">
+                        <i class="fas fa-ellipsis-h"></i>
+                    </button>
+                </div>
+                
+                <!-- Song 5 -->
+                <div class="flex items-center p-4 hover:bg-gray-800 transition cursor-pointer group song-item" data-src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3">
+                    <div class="w-12 h-12 flex-shrink-0 relative overflow-hidden rounded-lg">
+                        <img src="https://images.unsplash.com/photo-1496293455970-f8581aae0e3b?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1413&q=80" 
+                             alt="Song" 
+                             class="w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                            <button class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center transform translate-y-2 group-hover:translate-y-0 transition play-button">
+                                <i class="fas fa-play text-white text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="ml-4 flex-1">
+                        <h3 class="font-bold">Save Your Tears</h3>
+                        <p class="text-sm text-gray-400">The Weeknd</p>
+                    </div>
+                    <div class="ml-4 text-gray-400 text-sm">3:35</div>
+                    <button class="ml-6 text-gray-400 hover:text-white opacity-0 group-hover:opacity-100 transition">
+                        <i class="fas fa-ellipsis-h"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3D Audio Visualizer Section -->
+    <section class="py-16 px-6 bg-gradient-to-b from-gray-900 to-black relative overflow-hidden">
+        <div class="container mx-auto">
+            <div class="flex flex-col md:flex-row items-center">
+                <div class="md:w-1/2 mb-10 md:mb-0 relative z-10">
+                    <h2 class="text-4xl font-headings mb-6">
+                        <span class="text-gradient">Immersive</span><br>
+                        3D Audio Experience
+                    </h2>
+                    <p class="text-xl text-gray-400 mb-8 max-w-lg">Our revolutionary 3D audio technology places you at the center of the music. Hear every note with unparalleled clarity and depth.</p>
+                    <button class="bg-gradient-to-r from-purple-600 to-blue-500 text-white px-8 py-3 rounded-full font-bold hover:opacity-90 transition transform hover:scale-105">
+                        Learn About Spatial Audio
+                    </button>
+                </div>
+                <div class="md:w-1/2 relative">
+                    <div id="audio-visualizer-demo" class="w-full h-64 md:h-80 rounded-2xl overflow-hidden relative">
+                        <canvas id="visualizer-canvas" class="w-full h-full"></canvas>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <button id="visualizer-play" class="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center hover:bg-green-600 transition">
+                                <i class="fas fa-play text-white text-xl"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Now Playing Bar -->
+    <div class="now-playing-bar fixed bottom-0 left-0 w-full h-20 border-t border-gray-800 z-50 flex items-center px-6 transition-all duration-300">
+        <div class="container mx-auto flex items-center justify-between">
+            <div class="flex items-center w-1/4">
+                <div class="w-12 h-12 flex-shrink-0 overflow-hidden rounded">
+                    <img id="now-playing-art" src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80" 
+                         alt="Now Playing" 
+                         class="w-full h-full object-cover">
+                </div>
+                <div class="ml-3">
+                    <div id="now-playing-title" class="font-bold text-sm">Blinding Lights</div>
+                    <div id="now-playing-artist" class="text-xs text-gray-400">The Weeknd</div>
+                </div>
+                <button class="ml-4 text-gray-400 hover:text-white">
+                    <i class="far fa-heart"></i>
+                </button>
+            </div>
+            
+            <div class="flex flex-col items-center w-2/4">
+                <div class="flex items-center space-x-6 mb-2">
+                    <button class="text-gray-400 hover:text-white text-lg">
+                        <i class="fas fa-random"></i>
+                    </button>
+                    <button class="text-gray-400 hover:text-white text-xl">
+                        <i class="fas fa-step-backward"></i>
+                    </button>
+                    <button id="play-pause-btn" class="w-8 h-8 bg-white text-black rounded-full flex items-center justify-center hover:bg-gray-200">
+                        <i class="fas fa-play text-xs"></i>
+                    </button>
+                    <button class="text-gray-400 hover:text-white text-xl">
+                        <i class="fas fa-step-forward"></i>
+                    </button>
+                    <button class="text-gray-400 hover:text-white text-lg">
+                        <i class="fas fa-redo"></i>
+                    </button>
+                </div>
+                <div class="w-full flex items-center">
+                    <span id="current-time" class="text-xs text-gray-400 mr-2">0:00</span>
+                    <div class="progress-bar flex-1">
+                        <div id="progress" class="progress"></div>
+                    </div>
+                    <span id="duration" class="text-xs text-gray-400 ml-2">3:20</span>
+                </div>
+            </div>
+            
+            <div class="flex items-center justify-end w-1/4">
+                <button class="text-gray-400 hover:text-white mr-4">
+                    <i class="fas fa-list-ol"></i>
+                </button>
+                <button class="text-gray-400 hover:text-white mr-4">
+                    <i class="fas fa-volume-up"></i>
+                </button>
+                <div class="w-24">
+                    <div class="progress-bar">
+                        <div class="progress" style="width: 70%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audio Player -->
+    <audio id="audio-player" src=""></audio>
+
+    <script>
+        // Audio Player Functionality
+        const audioPlayer = document.getElementById('audio-player');
+        const playPauseBtn = document.getElementById('play-pause-btn');
+        const progressBar = document.getElementById('progress');
+        const currentTimeEl = document.getElementById('current-time');
+        const durationEl = document.getElementById('duration');
+        const nowPlayingArt = document.getElementById('now-playing-art');
+        const nowPlayingTitle = document.getElementById('now-playing-title');
+        const nowPlayingArtist = document.getElementById('now-playing-artist');
+        
+        // Song items
+        const songItems = document.querySelectorAll('.song-item');
+        
+        // Format time (seconds to MM:SS)
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+        }
+        
+        // Update progress bar
+        function updateProgress() {
+            const { currentTime, duration } = audioPlayer;
+            const progressPercent = (currentTime / duration) * 100;
+            progressBar.style.width = `${progressPercent}%`;
+            currentTimeEl.textContent = formatTime(currentTime);
+        }
+        
+        // Set progress bar when clicked
+        function setProgress(e) {
+            const width = this.clientWidth;
+            const clickX = e.offsetX;
+            const duration = audioPlayer.duration;
+            audioPlayer.currentTime = (clickX / width) * duration;
+        }
+        
+        // Play/pause toggle
+        function togglePlay() {
+            if (audioPlayer.paused) {
+                audioPlayer.play();
+                playPauseBtn.innerHTML = '<i class="fas fa-pause text-xs"></i>';
+            } else {
+                audioPlayer.pause();
+                playPauseBtn.innerHTML = '<i class="fas fa-play text-xs"></i>';
+            }
+        }
+        
+        // Update song info
+        function updateSongInfo(imgSrc, title, artist, duration) {
+            nowPlayingArt.src = imgSrc;
+            nowPlayingTitle.textContent = title;
+            nowPlayingArtist.textContent = artist;
+            durationEl.textContent = duration;
+        }
+        
+        // Play song when clicked
+        songItems.forEach(item => {
+            const playBtn = item.querySelector('.play-button');
+            const imgSrc = item.querySelector('img').src;
+            const title = item.querySelector('h3').textContent;
+            const artist = item.querySelector('p').textContent;
+            const duration = item.querySelector('div:nth-child(3)').textContent;
+            
+            item.addEventListener('click', (e) => {
+                // Don't trigger if clicking on play button or menu button
+                if (e.target.closest('.play-button') || e.target.closest('.fa-ellipsis-h')) {
+                    return;
+                }
+                
+                // Set audio source and play
+                audioPlayer.src = item.dataset.src;
+                audioPlayer.play();
+                playPauseBtn.innerHTML = '<i class="fas fa-pause text-xs"></i>';
+                
+                // Update song info
+                updateSongInfo(imgSrc, title, artist, duration);
+            });
+            
+            playBtn.addEventListener('click', () => {
+                // Set audio source and play
+                audioPlayer.src = item.dataset.src;
+                audioPlayer.play();
+                playPauseBtn.innerHTML = '<i class="fas fa-pause text-xs"></i>';
+                
+                // Update song info
+                updateSongInfo(imgSrc, title, artist, duration);
+            });
+        });
+        
+        // Event listeners
+        playPauseBtn.addEventListener('click', togglePlay);
+        audioPlayer.addEventListener('timeupdate', updateProgress);
+        audioPlayer.addEventListener('ended', () => {
+            playPauseBtn.innerHTML = '<i class="fas fa-play text-xs"></i>';
+            progressBar.style.width = '0%';
+            currentTimeEl.textContent = '0:00';
+        });
+        document.querySelector('.progress-bar').addEventListener('click', setProgress);
+        
+        // Initialize with first song
+        const firstSong = document.querySelector('.song-item');
+        if (firstSong) {
+            audioPlayer.src = firstSong.dataset.src;
+            updateSongInfo(
+                firstSong.querySelector('img').src,
+                firstSong.querySelector('h3').textContent,
+                firstSong.querySelector('p').textContent,
+                firstSong.querySelector('div:nth-child(3)').textContent
+            );
+        }
+        
+        // 3D Audio Visualizer
+        function initVisualizer() {
+            // Background visualizer
+            const visualizer = document.getElementById('visualizer');
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            visualizer.appendChild(renderer.domElement);
+            
+            // Create audio analyzer
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const analyser = audioContext.createAnalyser();
+            analyser.fftSize = 256;
+            
+            // Connect audio player to analyzer
+            const source = audioContext.createMediaElementSource(audioPlayer);
+            source.connect(analyser);
+            analyser.connect(audioContext.destination);
+            
+            // Create particles
+            const particles = 500;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(particles * 3);
+            const sizes = new Float32Array(particles);
+            
+            for (let i = 0; i < particles; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * 10;
+                positions[i * 3 + 1] = (Math.random() - 0.5) * 10;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * 10;
+                sizes[i] = Math.random() * 0.5 + 0.5;
+            }
+            
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+            
+            const material = new THREE.PointsMaterial({
+                color: 0xffffff,
+                size: 0.1,
+                transparent: true,
+                opacity: 0.8,
+                sizeAttenuation: true
+            });
+            
+            const particleSystem = new THREE.Points(geometry, material);
+            scene.add(particleSystem);
+            
+            camera.position.z = 5;
+            
+            // Animation loop
+            const dataArray = new Uint8Array(analyser.frequencyBinCount);
+            
+            function animate() {
+                requestAnimationFrame(animate);
+                
+                analyser.getByteFrequencyData(dataArray);
+                
+                // Update particles based on audio data
+                const positions = particleSystem.geometry.attributes.position.array;
+                
+                for (let i = 0; i < particles; i++) {
+                    const audioValue = dataArray[i % analyser.frequencyBinCount] / 255;
+                    positions[i * 3 + 1] = (Math.random() - 0.5) * 10 + audioValue * 5;
+                    
+                    // Add some movement
+                    positions[i * 3] += Math.sin(Date.now() * 0.001 + i) * 0.01;
+                    positions[i * 3 + 2] += Math.cos(Date.now() * 0.001 + i) * 0.01;
+                }
+                
+                particleSystem.geometry.attributes.position.needsUpdate = true;
+                particleSystem.rotation.y += 0.001;
+                
+                renderer.render(scene, camera);
+            }
+            
+            animate();
+            
+            // Demo visualizer
+            const demoVisualizer = document.getElementById('visualizer-canvas');
+            const demoScene = new THREE.Scene();
+            const demoCamera = new THREE.PerspectiveCamera(75, demoVisualizer.clientWidth / demoVisualizer.clientHeight, 0.1, 1000);
+            const demoRenderer = new THREE.WebGLRenderer({ canvas: demoVisualizer, antialias: true });
+            demoRenderer.setSize(demoVisualizer.clientWidth, demoVisualizer.clientHeight);
+            
+            // Create bars for demo visualizer
+            const barCount = 32;
+            const bars = [];
+            const barWidth = 0.2;
+            const barSpacing = 0.05;
+            const barMaxHeight = 3;
+            
+            for (let i = 0; i < barCount; i++) {
+                const height = Math.random() * barMaxHeight;
+                const geometry = new THREE.BoxGeometry(barWidth, height, barWidth);
+                const colors = [
+                    new THREE.Color(`hsl(${Math.random() * 60 + 200}, 80%, 50%)`),
+                    new THREE.Color(`hsl(${Math.random() * 60 + 200}, 80%, 50%)`),
+                    new THREE.Color(`hsl(${Math.random() * 60 + 200}, 80%, 50%)`)
+                ];
+                
+                // Assign different colors to each face
+                geometry.faces.forEach((face, index) => {
+                    face.color = colors[Math.floor(index / 2) % 3];
+                });
+                
+                const material = new THREE.MeshBasicMaterial({ vertexColors: true });
+                const bar = new THREE.Mesh(geometry, material);
+                
+                bar.position.x = (i - barCount / 2) * (barWidth + barSpacing);
+                bar.position.y = height / 2;
+                
+                bars.push(bar);
+                demoScene.add(bar);
+            }
+            
+            demoCamera.position.z = 10;
+            
+            // Demo animation
+            function demoAnimate() {
+                requestAnimationFrame(demoAnimate);
+                
+                bars.forEach((bar, i) => {
+                    const targetHeight = Math.random() * barMaxHeight;
+                    bar.scale.y += (targetHeight - bar.scale.y) * 0.1;
+                    bar.position.y = bar.scale.y / 2;
+                    
+                    // Rotate the bars slightly
+                    bar.rotation.y += 0.01;
+                    bar.rotation.z += 0.005;
+                });
+                
+                demoRenderer.render(demoScene, demoCamera);
+            }
+            
+            demoAnimate();
+            
+            // Play button for demo
+            const visualizerPlay = document.getElementById('visualizer-play');
+            visualizerPlay.addEventListener('click', () => {
+                if (audioPlayer.paused) {
+                    audioPlayer.play();
+                    playPauseBtn.innerHTML = '<i class="fas fa-pause text-xs"></i>';
+                    visualizerPlay.innerHTML = '<i class="fas fa-pause text-white text-xl"></i>';
+                } else {
+                    audioPlayer.pause();
+                    playPauseBtn.innerHTML = '<i class="fas fa-play text-xs"></i>';
+                    visualizerPlay.innerHTML = '<i class="fas fa-play text-white text-xl"></i>';
+                }
+            });
+            
+            // Handle window resize
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                
+                demoCamera.aspect = demoVisualizer.clientWidth / demoVisualizer.clientHeight;
+                demoCamera.updateProjectionMatrix();
+                demoRenderer.setSize(demoVisualizer.clientWidth, demoVisualizer.clientHeight);
+            });
+        }
+        
+        // Initialize visualizer when audio context can be created
+        document.addEventListener('click', function init() {
+            initVisualizer();
+            document.removeEventListener('click', init);
+        }, { once: true });
+    </script>
+</body>
+</html>
